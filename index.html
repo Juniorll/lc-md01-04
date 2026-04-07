@@ -1,0 +1,969 @@
+import React, { useState, useEffect } from 'react';
+import { BookOpen, CheckCircle, ChevronRight, User, Award, Printer, AlertTriangle, Code, Cpu, Lightbulb, X, Terminal, ShieldAlert } from 'lucide-react';
+
+// --- DADOS E GABARITOS DAS ATIVIDADES ---
+const modulesData = [
+  {
+    id: 1,
+    title: "Módulo 1: O Jeito de Pensar",
+    subtitle: "Algoritmos e Abstração",
+    quickReference: [
+      { title: "Algoritmo", desc: "Sequência de passos lógicos e finitos para resolver um problema." },
+      { title: "Decomposição", desc: "Dividir um problema grande em partes menores e mais fáceis de resolver." },
+      { title: "Abstração", desc: "Focar no que é importante para o sistema e ignorar detalhes irrelevantes." },
+      { title: "Reconhecimento de Padrões", desc: "Identificar repetições que ajudam a prever ou simplificar a solução." }
+    ],
+    questions: [
+      {
+        id: "m1_q1",
+        type: "radio",
+        title: "Atividade 1: O Algoritmo do Crush",
+        text: "Você precisa criar a lógica de um aplicativo de recomendação. O computador precisa de regras claras (Se... Então...). Qual das opções abaixo representa a melhor estrutura de um algoritmo para decidir o que assistir?",
+        options: [
+          "A) Escolher um filme aleatório, sem perguntar nada ao usuário.",
+          "B) Perguntar 'Quer rir?' -> Se SIM, recomendar Comédia. Se NÃO, perguntar 'Gosta de sustos?' -> Se SIM, recomendar Terror.",
+          "C) Mostrar todos os filmes ao mesmo tempo e deixar o usuário se virar."
+        ],
+        correct: 1
+      },
+      {
+        id: "m1_q2",
+        type: "checkbox",
+        title: "Atividade 2: O Engenheiro de E-sports (Abstração)",
+        text: "Você está criando o sistema de um campeonato. Foque no JOGADOR. Usando a abstração, selecione APENAS os 3 dados que SÃO IMPORTANTES para o sistema cadastrar (ignore os irrelevantes):",
+        options: ["Nome/Nickname", "Cor favorita", "Comida preferida", "Ranking/Elo atual", "Signo", "Equipe/Time"],
+        correct: [0, 3, 5]
+      },
+      {
+        id: "m1_q3",
+        type: "grid",
+        title: "Atividade 3: O Servidor Caiu! (Lógica)",
+        text: "O sistema embaralhou os logs. Dicas: 1. Carlos acessou antes da Ana. 2. Atualização foi às 14:00. 3. Bia não fez backup. 4. Daniel acessou às 16:00. 5. Ana fez Reinício. 6. Reinício foi 15:00. 7. Alguém fez Backup às 13:00. Preencha a tabela corretamente:",
+        headers: ["Funcionário", "Horário", "Ação"],
+        rows: [
+          ["Ana", { id: "m1_q3_h1", type: "select", options: ["13:00", "14:00", "15:00", "16:00"], correct: "15:00" }, { id: "m1_q3_a1", type: "select", options: ["Backup", "Atualização", "Limpeza", "Reinício"], correct: "Reinício" }],
+          ["Bia", { id: "m1_q3_h2", type: "select", options: ["13:00", "14:00", "15:00", "16:00"], correct: "14:00" }, { id: "m1_q3_a2", type: "select", options: ["Backup", "Atualização", "Limpeza", "Reinício"], correct: "Atualização" }],
+          ["Carlos", { id: "m1_q3_h3", type: "select", options: ["13:00", "14:00", "15:00", "16:00"], correct: "13:00" }, { id: "m1_q3_a3", type: "select", options: ["Backup", "Atualização", "Limpeza", "Reinício"], correct: "Backup" }],
+          ["Daniel", { id: "m1_q3_h4", type: "select", options: ["13:00", "14:00", "15:00", "16:00"], correct: "16:00" }, { id: "m1_q3_a4", type: "select", options: ["Backup", "Atualização", "Limpeza", "Reinício"], correct: "Limpeza" }]
+        ]
+      },
+      {
+        id: "m1_q4",
+        type: "radio",
+        title: "Pergunta Final (Atividade 3)",
+        text: "Se o erro que derrubou o servidor aconteceu na 'Atualização de Segurança', quem é o culpado?",
+        options: ["Ana", "Bia", "Carlos", "Daniel"],
+        correct: 1
+      },
+      // EXTRAS M1
+      {
+        id: "m1_e1", type: "radio", badge: "Extra 1", title: "O que é um Algoritmo?",
+        text: "Na programação, como podemos definir um algoritmo?",
+        options: ["Uma peça de hardware do computador.", "Uma sequência de passos lógicos e finitos para resolver um problema.", "Um erro no sistema que causa travamentos."], correct: 1
+      },
+      {
+        id: "m1_e2", type: "radio", badge: "Extra 2", title: "Decomposição no dia a dia",
+        text: "Se fôssemos aplicar 'Decomposição' para a tarefa 'Fazer um bolo', qual seria a melhor divisão?",
+        options: ["Comprar bolo pronto no mercado.", "Misturar tudo de uma vez na panela.", "Dividir em: 1. Fazer a Massa, 2. Fazer o Recheio, 3. Fazer a Cobertura, 4. Assar."], correct: 2
+      },
+      {
+        id: "m1_e3", type: "checkbox", badge: "Extra 3", title: "Abstração de uma Biblioteca",
+        text: "Selecione os 2 dados mais cruciais para um sistema de Biblioteca gerenciar um Livro (ignorando detalhes estéticos):",
+        options: ["Cor da Capa", "ISBN / Código de Barras", "Título do Livro", "Peso em gramas do papel"], correct: [1, 2]
+      },
+      {
+        id: "m1_e4", type: "radio", badge: "Extra 4", title: "Reconhecimento de Padrão",
+        text: "Analise a sequência: 2, 4, 8, 16, X. Qual o valor de X?",
+        options: ["20", "24", "32", "64"], correct: 2
+      },
+      {
+        id: "m1_e5", type: "radio", badge: "Extra 5", title: "Fluxo de Execução",
+        text: "Um computador executa os passos de um algoritmo de que forma?",
+        options: ["De trás para frente.", "De cima para baixo, linha por linha (sequencialmente).", "Todas as linhas ao mesmo tempo."], correct: 1
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "Módulo 2: A Tomada de Decisão",
+    subtitle: "Comparadores e If/Else",
+    quickReference: [
+      { title: "Comparadores", desc: "> (Maior), < (Menor), >= (Maior ou igual), <= (Menor ou igual)" },
+      { title: "Igualdade vs Atribuição", desc: "== (Compara se é igual) | != (Compara se é diferente) | = (Atribui um valor, ex: Vida = 10)" },
+      { title: "Condicionais (IF)", desc: "IF (Condição) { Faça isso se a condição for Verdade }" },
+      { title: "Condicionais (ELSE)", desc: "ELSE { Faça isso caso o IF tenha sido Falso }" }
+    ],
+    questions: [
+      {
+        id: "m2_q1",
+        type: "grid",
+        title: "Atividade 1.1: Verdadeiro ou Falso?",
+        text: "Analise as afirmações e selecione se a comparação é Verdadeira ou Falsa.",
+        headers: ["Expressão", "Resultado"],
+        rows: [
+          ["10 > 5", { id: "m2_q1_r1", type: "select", options: ["V", "F"], correct: "V" }],
+          ["5 >= 5", { id: "m2_q1_r2", type: "select", options: ["V", "F"], correct: "V" }],
+          ["100 != 100", { id: "m2_q1_r3", type: "select", options: ["V", "F"], correct: "F" }],
+          ["(10 - 8) <= 2", { id: "m2_q1_r4", type: "select", options: ["V", "F"], correct: "V" }]
+        ]
+      },
+      {
+        id: "m2_q2",
+        type: "grid",
+        title: "Atividade 1.2: A Pegadinha do 'Igual'",
+        text: "Identifique se o código é uma ORDEM (= mudar valor) ou uma PERGUNTA (== checar valor).",
+        headers: ["Código", "Classificação"],
+        rows: [
+          ["Munição = 30", { id: "m2_q2_r1", type: "select", options: ["ORDEM", "PERGUNTA"], correct: "ORDEM" }],
+          ["Pontos == 1000", { id: "m2_q2_r2", type: "select", options: ["ORDEM", "PERGUNTA"], correct: "PERGUNTA" }]
+        ]
+      },
+      {
+        id: "m2_q3",
+        type: "grid",
+        title: "Atividade 1.3: Situações Reais",
+        text: "Selecione o operador correto (>, <, >=, <=, ==, !=) para cada regra.",
+        headers: ["Regra", "Operador"],
+        rows: [
+          ["Montanha Russa (Mínimo 1.50m): IF ( Altura ___ 1.50 )", { id: "m2_q3_r1", type: "select", options: [">", "<", ">=", "<=", "==", "!="], correct: ">=" }],
+          ["Morte (Vida chega EXATAMENTE a zero): IF ( Vida ___ 0 )", { id: "m2_q3_r2", type: "select", options: [">", "<", ">=", "<=", "==", "!="], correct: "==" }],
+          ["Acesso (Senha NÃO FOR vazia): IF ( Senha ___ '' )", { id: "m2_q3_r3", type: "select", options: [">", "<", ">=", "<=", "==", "!="], correct: "!=" }]
+        ]
+      },
+      {
+        id: "m2_q4",
+        type: "radio",
+        title: "Atividade 2.1: A Lógica do Porteiro (IF >= 18)",
+        text: "Se Pessoa C tem 18 anos, e a regra é IF (IDADE >= 18). Qual a ação executada?",
+        options: ["BARRAR 'Proibido Menores'", "CARIMBAR 'Pode Entrar'"],
+        correct: 1
+      },
+      {
+        id: "m2_q5",
+        type: "grid",
+        title: "Atividade 2.2: O Fluxo do Boletim",
+        text: "Regra: IF (Nota >= 70) Aprovado Direto; ELSE IF (Nota >= 40) Recuperação; ELSE Reprovado.",
+        headers: ["Aluno", "Mensagem Final"],
+        rows: [
+          ["Desesperado (Nota 55)", { id: "m2_q5_r1", type: "select", options: ["Aprovado Direto!", "Vai para Recuperação", "Reprovado"], correct: "Vai para Recuperação" }],
+          ["Festa (Nota 20)", { id: "m2_q5_r2", type: "select", options: ["Aprovado Direto!", "Vai para Recuperação", "Reprovado"], correct: "Reprovado" }]
+        ]
+      },
+      {
+        id: "m2_q6",
+        type: "radio",
+        title: "Atividade 2.4: Desafio de Lógica (O Estagiário)",
+        text: "Código: IF (PRECO < 50) { Desconto 10% } ELSE { Preço Normal }. O que acontece se eu comprar uma bala de R$ 2,00?",
+        options: ["Ganha Preço Normal, pois é menor que 50.", "Ganha Desconto de 10%, pois o estagiário inverteu a lógica."],
+        correct: 1
+      },
+      {
+        id: "m2_q7",
+        type: "radio",
+        title: "Atividade 3: Drone Kamikaze",
+        text: "Dados: BATERIA=50, DISTANCIA=40, VENTO_FORTE=Verdadeiro. Passo 1: Se Vento Forte, BATERIA = BATERIA - 20. Passo 2: Se BATERIA >= DISTANCIA, Decola; Senão, Cancela. O que o drone faz?",
+        options: ["Decola e Entrega, pois Bateria 50 > 40.", "Cancela e Volta para Base, pois a bateria caiu para 30 (30 não é >= 40)."],
+        correct: 1
+      },
+      // EXTRAS M2
+      {
+        id: "m2_e1", type: "radio", badge: "Extra 1", title: "Estrutura Básica",
+        text: "O que o comando ELSE faz na programação?",
+        options: ["Inicia um novo programa.", "Executa um bloco de código APENAS quando a condição do IF for FALSA.", "Repete um código para sempre."], correct: 1
+      },
+      {
+        id: "m2_e2", type: "radio", badge: "Extra 2", title: "Operador de Diferença",
+        text: "Qual é o símbolo utilizado para representar 'Diferente' em quase todas as linguagens?",
+        options: ["==", "<>", "!="], correct: 2
+      },
+      {
+        id: "m2_e3", type: "radio", badge: "Extra 3", title: "Lógica do Sinal",
+        text: "Sinal = Vermelho. IF (Sinal == Verde) { Andar } ELSE IF (Sinal == Amarelo) { Atenção } ELSE { Parar }. Qual ação é executada?",
+        options: ["Andar", "Atenção", "Parar"], correct: 2
+      },
+      {
+        id: "m2_e4", type: "radio", badge: "Extra 4", title: "Condição Oculta",
+        text: "Se a variável Vida = 100. A expressão IF (Vida > 100) resulta em quê?",
+        options: ["Verdadeiro (V)", "Falso (F)"], correct: 1
+      },
+      {
+        id: "m2_e5", type: "radio", badge: "Extra 5", title: "If Aninhado (Dentro do outro)",
+        text: "Um IF dentro de outro IF significa que:",
+        options: ["O código vai dar erro.", "A segunda condição só será testada se a primeira for verdadeira.", "O computador desliga."], correct: 1
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: "Módulo 3: A Lógica Booleana",
+    subtitle: "Conectivos lógicos AND, OR, NOT",
+    quickReference: [
+      { title: "AND (E / &&)", desc: "TUDO precisa ser verdade. Só retorna Verdadeiro se todas as condições forem V." },
+      { title: "OR (OU / ||)", desc: "BASTA UM ser verdade. Só retorna Falso se absolutamente todas as condições forem F." },
+      { title: "NOT (NÃO / !)", desc: "Inverte o valor lógico. O que é Verdadeiro vira Falso, e vice-versa." }
+    ],
+    questions: [
+      {
+        id: "m3_q1",
+        type: "grid",
+        title: "Atividade 1: Controle de Qualidade",
+        text: "Regra: JOGAR FORA = ((Tela Quebrada OU Bateria Inchada) E (NÃO for Modelo de Teste)). Defina se vai pro Lixo ou Passa.",
+        headers: ["Celular", "Tela", "Bateria", "Modelo Teste?", "Ação"],
+        rows: [
+          ["Cel 1", "F", "V", "F", { id: "m3_q1_r1", type: "select", options: ["Passa", "Lixo"], correct: "Lixo" }],
+          ["Cel 2", "V", "F", "V", { id: "m3_q1_r2", type: "select", options: ["Passa", "Lixo"], correct: "Passa" }],
+          ["Cel 3", "F", "F", "F", { id: "m3_q1_r3", type: "select", options: ["Passa", "Lixo"], correct: "Passa" }]
+        ]
+      },
+      {
+        id: "m3_q2",
+        type: "grid",
+        title: "Atividade 2: O Cofre do Banco (Tabela Verdade)",
+        text: "Fórmula: Alarme = (Abertura OU Movimento) E (NÃO Senha). Ou seja: (A ∨ M) ∧ (¬S). Preencha a Tabela Verdade.",
+        headers: ["A", "M", "S", "(A ∨ M)", "(¬S)", "ALARME"],
+        rows: [
+          ["V", "V", "V", { id: "m3_q2_p1_1", type: "select", options: ["V", "F"], correct: "V" }, { id: "m3_q2_p2_1", type: "select", options: ["V", "F"], correct: "F" }, { id: "m3_q2_pf_1", type: "select", options: ["V", "F"], correct: "F" }],
+          ["V", "F", "F", { id: "m3_q2_p1_2", type: "select", options: ["V", "F"], correct: "V" }, { id: "m3_q2_p2_2", type: "select", options: ["V", "F"], correct: "V" }, { id: "m3_q2_pf_2", type: "select", options: ["V", "F"], correct: "V" }],
+          ["F", "V", "V", { id: "m3_q2_p1_3", type: "select", options: ["V", "F"], correct: "V" }, { id: "m3_q2_p2_3", type: "select", options: ["V", "F"], correct: "F" }, { id: "m3_q2_pf_3", type: "select", options: ["V", "F"], correct: "F" }],
+          ["F", "F", "F", { id: "m3_q2_p1_4", type: "select", options: ["V", "F"], correct: "F" }, { id: "m3_q2_p2_4", type: "select", options: ["V", "F"], correct: "V" }, { id: "m3_q2_pf_4", type: "select", options: ["V", "F"], correct: "F" }]
+        ]
+      },
+      {
+        id: "m3_q3",
+        type: "grid",
+        title: "Atividade 3: Reator",
+        text: "Fórmula: EXPLODIR = ((T ou P) E (NÃO R)) E (NÃO M). O Reator explode (V) ou não (F)?",
+        headers: ["Tempo", "T(Temp)", "P(Press)", "R(Refrig)", "M(Manual)", "EXPLODIU?"],
+        rows: [
+          ["00:01", "V", "F", "V", "F", { id: "m3_q3_r1", type: "select", options: ["V", "F"], correct: "F" }],
+          ["00:02", "V", "V", "F", "V", { id: "m3_q3_r2", type: "select", options: ["V", "F"], correct: "F" }],
+          ["00:03", "F", "V", "F", "F", { id: "m3_q3_r3", type: "select", options: ["V", "F"], correct: "V" }]
+        ]
+      },
+      // EXTRAS M3
+      {
+        id: "m3_e1", type: "radio", badge: "Extra 1", title: "Comportamento do AND (E)",
+        text: "Para que o resultado de uma operação com AND (&&) seja Verdadeiro, o que precisa acontecer?",
+        options: ["Apenas uma das condições precisa ser verdadeira.", "Ambas as condições precisam ser VERDADEIRAS.", "Ambas precisam ser falsas."], correct: 1
+      },
+      {
+        id: "m3_e2", type: "radio", badge: "Extra 2", title: "Comportamento do OR (OU)",
+        text: "Avaliando: (Falso OU Verdadeiro). Qual é o resultado?",
+        options: ["Falso", "Verdadeiro"], correct: 1
+      },
+      {
+        id: "m3_e3", type: "radio", badge: "Extra 3", title: "Inversão Lógica",
+        text: "Se uma porta está Trancada (Verdadeiro), qual o valor de NÃO Trancada (!Trancada)?",
+        options: ["Verdadeiro", "Falso"], correct: 1
+      },
+      {
+        id: "m3_e4", type: "radio", badge: "Extra 4", title: "Expressão Mista",
+        text: "Resolva: (Verdadeiro E Falso) OU Verdadeiro.",
+        options: ["Falso", "Verdadeiro"], correct: 1
+      },
+      {
+        id: "m3_e5", type: "radio", badge: "Extra 5", title: "Regra do Jogo",
+        text: "Para ganhar bônus precisa ser: (Level > 10 E Conta_VIP == Verdadeiro). Jogador level 15, sem VIP. Ganha bônus?",
+        options: ["Sim", "Não"], correct: 1
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: "Módulo 4: A Sintaxe de Código",
+    subtitle: "Consolidando a Lógica na Programação",
+    quickReference: [
+      { title: "Sintaxe do IF", desc: "if (vida == 0) { print('Game Over'); }" },
+      { title: "Conectivos no Código", desc: "AND vira && | OR vira || | NOT vira !" },
+      { title: "Parênteses e Chaves", desc: "( ) guardam as condições. { } guardam as ações que serão executadas." },
+      { title: "Ordem de Resolução", desc: "O computador resolve primeiro os parênteses mais internos, igual na matemática." }
+    ],
+    questions: [
+      {
+        id: "m4_q1",
+        type: "grid",
+        title: "Atividade 1: Dicionário do Programador",
+        text: "Traduza os conectivos humanos para os símbolos de código (C/Java/JS).",
+        headers: ["Lógica Humana", "Símbolo"],
+        rows: [
+          ["E (AND)", { id: "m4_q1_r1", type: "select", options: ["||", "&&", "==", "!"], correct: "&&" }],
+          ["OU (OR)", { id: "m4_q1_r2", type: "select", options: ["||", "&&", "==", "!"], correct: "||" }],
+          ["NÃO (NOT)", { id: "m4_q1_r3", type: "select", options: ["||", "&&", "==", "!"], correct: "!" }]
+        ]
+      },
+      {
+        id: "m4_q2",
+        type: "radio",
+        title: "Atividade 2: Debugando o Ataque (Cenário A)",
+        text: "Código: IF ( (MP >= 50 && ST > 10) && (CD == 0 || Item == 'Ativo') ) { Fogo } ELSE { Fumaça }. \nCenário A: MP=100, ST=5, CD=0, Item='Nenhum'. O que o código executa?",
+        options: ["BOLA DE FOGO SUPREMA (Entra no IF)", "FUMAÇA FRACA (Cai no ELSE, pois ST > 10 é Falso)"],
+        correct: 1
+      },
+      {
+        id: "m4_q3",
+        type: "radio",
+        title: "Atividade 2: Debugando o Ataque (Cenário B)",
+        text: "Mesmo código. Cenário B: MP=60, ST=20, CD=10, Item='Ativo'. O que executa?",
+        options: ["BOLA DE FOGO SUPREMA (Entra no IF, pois Item Ativo salva o segundo parênteses)", "FUMAÇA FRACA (Cai no ELSE)"],
+        correct: 0
+      },
+      {
+        id: "m4_q4",
+        type: "radio",
+        title: "Atividade 3: O Desafio da Lógica Inversa",
+        text: "Regra: Game Over se (A Vida chegar a zero OU (O Tempo acabar E o Jogador não estiver na Área Segura)). Qual código representa isso exatamente?",
+        options: [
+          "IF ( HP == 0 || (Tempo == 0 && !AreaSegura) )",
+          "IF ( HP <= 0 && Tempo == 0 || AreaSegura )",
+          "IF ( HP == 0 || Tempo == 0 || AreaSegura )"
+        ],
+        correct: 0
+      },
+      // EXTRAS M4
+      {
+        id: "m4_e1", type: "radio", badge: "Extra 1", title: "Erro de Sintaxe",
+        text: "Analise o código: `if (vida == 0) print('Morreu')` - O que geralmente falta após a condição do IF em muitas linguagens baseadas em C?",
+        options: ["Ponto de exclamação.", "Chaves { } para abrir e fechar o bloco.", "Um sinal de igual."], correct: 1
+      },
+      {
+        id: "m4_e2", type: "radio", badge: "Extra 2", title: "Leitura de Código",
+        text: "O que significa a expressão `!Morto && Voando` ?",
+        options: ["Está Morto ou Voando.", "Não está morto E está voando.", "Morreu de tanto voar."], correct: 1
+      },
+      {
+        id: "m4_e3", type: "radio", badge: "Extra 3", title: "Operador de Atribuição Dupla",
+        text: "Como escrevemos 'A vida atual é igual a ela mesma menos 10'? (Dica de atalho)",
+        options: ["Vida -= 10;", "Vida == 10;", "Vida != 10;"], correct: 0
+      },
+      {
+        id: "m4_e4", type: "radio", badge: "Extra 4", title: "Identificando o Bug",
+        text: "Código: `if (saldo = 0) { cobrar_taxa(); }` - Por que isso é um erro lógico terrível?",
+        options: ["Porque saldo não existe.", "Porque `=` é ordem (vai zerar a conta do cliente) e não uma pergunta (`==`).", "Porque falta espaço."], correct: 1
+      },
+      {
+        id: "m4_e5", type: "radio", badge: "Extra 5", title: "Teste de Mesa Final",
+        text: "Int x = 5; x = x + 2; IF (x >= 7) { x = 10; }. Qual o valor final de X?",
+        options: ["5", "7", "10"], correct: 2
+      }
+    ]
+  }
+];
+
+
+// --- COMPONENTES DA INTERFACE ---
+
+export default function App() {
+  const [currentScreen, setCurrentScreen] = useState('login'); // login, dashboard, module, result, final_challenge
+  const [studentName, setStudentName] = useState('');
+  const [activeModuleIndex, setActiveModuleIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [moduleResults, setModuleResults] = useState({});
+  const [showReference, setShowReference] = useState(false);
+
+  // --- ESTADOS DO MINI-GAME RPG ---
+  const [enemyHP, setEnemyHP] = useState(100);
+  const [heroHP, setHeroHP] = useState(100);
+  const [battleLog, setBattleLog] = useState(["Um Goblin Selvagem apareceu na Arena!"]);
+  const [secretInput, setSecretInput] = useState("");
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (studentName.trim().length > 2) {
+      setCurrentScreen('dashboard');
+    } else {
+      alert("Por favor, insira seu nome completo.");
+    }
+  };
+
+  const handleAnswerChange = (questionId, value) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  };
+
+  const handleCheckboxChange = (questionId, optionIndex) => {
+    setAnswers(prev => {
+      const current = prev[questionId] || [];
+      if (current.includes(optionIndex)) {
+        return { ...prev, [questionId]: current.filter(i => i !== optionIndex) };
+      } else {
+        return { ...prev, [questionId]: [...current, optionIndex] };
+      }
+    });
+  };
+
+  const calculateScore = (moduleIndex) => {
+    const mod = modulesData[moduleIndex];
+    let correctCount = 0;
+    let totalQuestions = 0;
+
+    mod.questions.forEach(q => {
+      if (q.type === 'radio') {
+        totalQuestions++;
+        if (answers[q.id] === q.correct) correctCount++;
+      } else if (q.type === 'checkbox') {
+        totalQuestions++;
+        const userAns = answers[q.id] || [];
+        const isCorrect = userAns.length === q.correct.length && q.correct.every(val => userAns.includes(val));
+        if (isCorrect) correctCount++;
+      } else if (q.type === 'grid') {
+        q.rows.forEach(row => {
+          row.forEach(cell => {
+            if (cell && typeof cell === 'object' && cell.id) {
+              totalQuestions++;
+              if (answers[cell.id] === cell.correct) correctCount++;
+            }
+          });
+        });
+      }
+    });
+
+    const percentage = Math.round((correctCount / totalQuestions) * 100);
+    
+    setModuleResults(prev => ({
+      ...prev,
+      [moduleIndex]: { correctCount, totalQuestions, percentage, date: new Date().toLocaleString() }
+    }));
+    
+    setCurrentScreen('result');
+  };
+
+  // --- LÓGICA DO MINI-GAME RPG ---
+  const handleBattleAction = (actionType) => {
+    if (heroHP <= 0 || enemyHP <= 0) return;
+
+    let damageToEnemy = 0;
+    let damageToHero = Math.floor(Math.random() * 15) + 5; // Dano do Goblin: 5 a 20
+    let newLog = [];
+
+    if (actionType === 'attack') {
+      damageToEnemy = Math.floor(Math.random() * 15) + 10; // Dano do Herói: 10 a 25
+      newLog.push(`⚔️ Você atacou com a espada causando ${damageToEnemy} de dano!`);
+    } else if (actionType === 'defend') {
+      damageToHero = Math.floor(damageToHero / 2);
+      newLog.push(`🛡️ Você levantou o escudo! Dano inimigo reduzido pela metade.`);
+    } else if (actionType === 'magic') {
+      if (secretInput.trim().toUpperCase() === "LUMOS") {
+        damageToEnemy = 999;
+        newLog.push(`🌟 LUMOS! Um feixe de luz ofuscante desintegrou o Goblin!`);
+      } else {
+        damageToEnemy = 0;
+        newLog.push(`💨 A magia falhou... a palavra "${secretInput}" não fez efeito!`);
+      }
+    }
+
+    const nextEnemyHP = Math.max(0, enemyHP - damageToEnemy);
+    setEnemyHP(nextEnemyHP);
+
+    if (nextEnemyHP > 0) {
+      newLog.push(`👹 O Goblin contra-atacou e causou ${damageToHero} de dano!`);
+      setHeroHP(prev => Math.max(0, prev - damageToHero));
+    } else {
+      newLog.push(`🏆 VITÓRIA! O Goblin foi derrotado.`);
+    }
+
+    if (heroHP - damageToHero <= 0 && nextEnemyHP > 0) {
+      newLog.push(`💀 GAME OVER. Você caiu em batalha.`);
+    }
+
+    setBattleLog(prev => [...newLog, ...prev].slice(0, 6));
+  };
+
+  const resetBattle = () => {
+    setEnemyHP(100);
+    setHeroHP(100);
+    setBattleLog(["Um Goblin Selvagem apareceu na Arena!"]);
+    setSecretInput("");
+  };
+
+  const renderLogin = () => (
+    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+      <div className="bg-slate-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-slate-700">
+        <div className="flex justify-center mb-6">
+          <Cpu className="text-indigo-400 w-16 h-16" />
+        </div>
+        <h1 className="text-3xl font-bold text-center text-white mb-2">Lógica & Programação</h1>
+        <p className="text-slate-400 text-center mb-8">Plataforma Interativa de Exercícios</p>
+        
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-slate-300 mb-2 font-medium">Nome do Aluno</label>
+            <input 
+              type="text" 
+              value={studentName}
+              onChange={(e) => setStudentName(e.target.value)}
+              className="w-full px-4 py-3 rounded-lg bg-slate-700 text-white border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+              placeholder="Digite seu nome completo..."
+              required
+            />
+          </div>
+          <button 
+            type="submit"
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex justify-center items-center gap-2"
+          >
+            Acessar Plataforma <ChevronRight className="w-5 h-5" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+
+  const renderDashboard = () => (
+    <div className="min-h-screen bg-slate-900 p-6 md:p-10">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-10 bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg">
+          <div>
+            <h2 className="text-2xl font-bold text-white">Bem-vindo(a), {studentName}</h2>
+            <p className="text-slate-400">Escolha um módulo abaixo para praticar e testar sua lógica.</p>
+          </div>
+          <div className="bg-indigo-900 p-3 rounded-full hidden sm:block">
+            <User className="text-indigo-400 w-8 h-8" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+          {modulesData.map((mod, idx) => {
+            const result = moduleResults[idx];
+            return (
+              <div key={mod.id} className="bg-slate-800 rounded-xl p-6 border border-slate-700 hover:border-indigo-500 transition-all shadow-lg flex flex-col h-full">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="bg-slate-700 p-2 rounded-lg text-indigo-400">
+                    <BookOpen className="w-6 h-6" />
+                  </div>
+                  {result && (
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${result.percentage >= 70 ? 'bg-green-900 text-green-400' : 'bg-yellow-900 text-yellow-400'}`}>
+                      {result.percentage}% Concluído
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-xl font-bold text-white mb-1">{mod.title}</h3>
+                <p className="text-slate-400 text-sm mb-6 flex-grow">{mod.subtitle}</p>
+                
+                <button 
+                  onClick={() => { setActiveModuleIndex(idx); setShowReference(false); setCurrentScreen('module'); }}
+                  className="w-full bg-slate-700 hover:bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-auto"
+                >
+                  {result ? 'Refazer Módulo' : 'Iniciar Módulo'}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* --- DESAFIO FINAL SECTION --- */}
+        <div className="bg-gradient-to-br from-purple-900/80 to-indigo-950 rounded-2xl p-1 border-2 border-purple-500/30 shadow-2xl overflow-hidden relative group">
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+          <div className="bg-slate-900/90 rounded-xl p-8 relative z-10 backdrop-blur-sm">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="bg-gradient-to-br from-purple-600 to-indigo-600 p-4 rounded-2xl shadow-lg shadow-purple-900/50">
+                <Terminal className="w-12 h-12 text-white" />
+              </div>
+              <div className="flex-1 text-center md:text-left">
+                <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-300 mb-2 tracking-tight">
+                  Desafio Final: O Boss da Programação
+                </h2>
+                <p className="text-slate-300 text-lg">
+                  Chegou a hora de colocar tudo em prática! Crie um programa real usando o <b>Portugol Webstudio</b>.
+                </p>
+              </div>
+              <div>
+                <button 
+                  onClick={() => setCurrentScreen('final_challenge')}
+                  className="bg-purple-600 hover:bg-purple-500 text-white font-bold py-4 px-8 rounded-xl shadow-lg shadow-purple-900/40 transition-all text-lg flex items-center gap-2 group-hover:scale-105"
+                >
+                  Aceitar Missão <ChevronRight className="w-6 h-6" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+
+  const renderModule = () => {
+    const mod = modulesData[activeModuleIndex];
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-200 p-4 md:p-8">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 pb-4 border-b border-slate-700 gap-4">
+            <div>
+              <button onClick={() => setCurrentScreen('dashboard')} className="text-indigo-400 hover:text-indigo-300 text-sm font-medium mb-2 flex items-center">
+                ← Voltar aos Módulos
+              </button>
+              <h1 className="text-3xl font-bold text-white">{mod.title}</h1>
+              <p className="text-slate-400">{mod.subtitle}</p>
+            </div>
+            
+            {mod.quickReference && (
+              <button 
+                onClick={() => setShowReference(!showReference)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold transition-colors shadow-lg ${showReference ? 'bg-amber-600/20 text-amber-400 border border-amber-500/50' : 'bg-slate-800 text-amber-500 hover:bg-slate-700 border border-slate-700'}`}
+              >
+                {showReference ? <X className="w-5 h-5" /> : <Lightbulb className="w-5 h-5" />}
+                {showReference ? 'Fechar Consulta' : 'Material de Consulta'}
+              </button>
+            )}
+          </div>
+
+          {/* Material de Consulta (Collapsible) */}
+          {showReference && mod.quickReference && (
+            <div className="mb-8 bg-gradient-to-r from-amber-900/20 to-slate-900/50 border-l-4 border-amber-500 p-6 rounded-r-xl shadow-lg">
+              <h3 className="text-amber-400 font-bold text-lg mb-4 flex items-center gap-2">
+                <Lightbulb className="w-5 h-5" /> Guia Rápido do Módulo
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {mod.quickReference.map((ref, idx) => (
+                  <div key={idx} className="bg-slate-800/80 p-4 rounded-lg border border-amber-500/20 shadow-sm">
+                    <strong className="block text-amber-300 mb-1">{ref.title}</strong>
+                    <span className="text-sm text-slate-300">{ref.desc}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Questões */}
+          <div className="space-y-8">
+            {mod.questions.map((q, qIndex) => (
+              <div key={q.id} className={`bg-slate-800 p-6 rounded-xl border ${q.badge ? 'border-purple-600/50' : 'border-slate-700'} shadow-lg`}>
+                <div className="flex items-start gap-3 mb-4">
+                  {q.badge && <span className="bg-purple-900 text-purple-300 text-xs font-bold px-2 py-1 rounded mt-1 uppercase tracking-wider">{q.badge}</span>}
+                  <h3 className="text-xl font-semibold text-white">{q.title}</h3>
+                </div>
+                <p className="text-slate-300 mb-6 leading-relaxed bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">{q.text}</p>
+                
+                {/* Tipo: Radio */}
+                {q.type === 'radio' && (
+                  <div className="space-y-3">
+                    {q.options.map((opt, oIdx) => (
+                      <label key={oIdx} className={`flex items-center gap-3 p-4 rounded-lg cursor-pointer border transition-colors ${answers[q.id] === oIdx ? 'bg-indigo-900/40 border-indigo-500' : 'bg-slate-700 border-slate-600 hover:bg-slate-600'}`}>
+                        <input 
+                          type="radio" 
+                          name={q.id} 
+                          className="w-5 h-5 text-indigo-500 bg-slate-900 border-slate-600 focus:ring-indigo-500"
+                          checked={answers[q.id] === oIdx}
+                          onChange={() => handleAnswerChange(q.id, oIdx)}
+                        />
+                        <span className="text-slate-200">{opt}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {/* Tipo: Checkbox */}
+                {q.type === 'checkbox' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {q.options.map((opt, oIdx) => {
+                      const isChecked = (answers[q.id] || []).includes(oIdx);
+                      return (
+                        <label key={oIdx} className={`flex items-center gap-3 p-4 rounded-lg cursor-pointer border transition-colors ${isChecked ? 'bg-indigo-900/40 border-indigo-500' : 'bg-slate-700 border-slate-600 hover:bg-slate-600'}`}>
+                          <input 
+                            type="checkbox" 
+                            className="w-5 h-5 text-indigo-500 bg-slate-900 border-slate-600 focus:ring-indigo-500 rounded"
+                            checked={isChecked}
+                            onChange={() => handleCheckboxChange(q.id, oIdx)}
+                          />
+                          <span className="text-slate-200">{opt}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* Tipo: Grid */}
+                {q.type === 'grid' && (
+                  <div className="overflow-x-auto rounded-lg border border-slate-600">
+                    <table className="w-full text-left text-sm text-slate-300">
+                      <thead className="bg-slate-700 text-slate-200 uppercase font-semibold">
+                        <tr>
+                          {q.headers.map((h, hIdx) => <th key={hIdx} className="px-4 py-3">{h}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-600/50">
+                        {q.rows.map((row, rIdx) => (
+                          <tr key={rIdx} className="bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
+                            {row.map((cell, cIdx) => (
+                              <td key={cIdx} className="px-4 py-3 font-medium">
+                                {typeof cell === 'string' ? (
+                                  cell
+                                ) : (
+                                  <select 
+                                    className="bg-slate-900 border border-slate-600 text-white text-sm rounded focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2 outline-none"
+                                    value={answers[cell.id] || ""}
+                                    onChange={(e) => handleAnswerChange(cell.id, e.target.value)}
+                                  >
+                                    <option value="" disabled>Selecione...</option>
+                                    {cell.options.map((opt, oIdx) => (
+                                      <option key={oIdx} value={opt}>{opt}</option>
+                                    ))}
+                                  </select>
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-10 mb-20 flex justify-end">
+            <button 
+              onClick={() => calculateScore(activeModuleIndex)}
+              className="bg-green-600 hover:bg-green-500 text-white font-bold py-4 px-8 rounded-xl shadow-lg shadow-green-900/20 transition-all text-lg flex items-center gap-2"
+            >
+              <CheckCircle className="w-6 h-6" /> Finalizar e Ver Nota
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderFinalChallenge = () => (
+    <div className="min-h-screen bg-slate-900 text-slate-200 p-4 md:p-8">
+      <div className="max-w-6xl mx-auto">
+        <button onClick={() => setCurrentScreen('dashboard')} className="text-indigo-400 hover:text-indigo-300 text-sm font-medium mb-6 flex items-center">
+          ← Voltar ao Painel
+        </button>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* LADO ESQUERDO: O Simulador (Playground) */}
+          <div className="bg-slate-800 rounded-2xl border-2 border-indigo-500/50 shadow-2xl flex flex-col overflow-hidden">
+            <div className="bg-indigo-900/40 p-6 border-b border-indigo-500/30">
+              <h2 className="text-2xl font-black text-white flex items-center gap-2">
+                <Terminal className="w-6 h-6 text-indigo-400" /> Arena de Testes
+              </h2>
+              <p className="text-indigo-200 text-sm mt-1">Brinque com o simulador de batalha antes de criar o seu!</p>
+            </div>
+
+            <div className="p-6 flex-grow flex flex-col">
+              {/* Status dos Lutadores */}
+              <div className="flex justify-between items-center mb-8 bg-slate-900 p-4 rounded-xl border border-slate-700">
+                <div className="text-center w-1/3">
+                  <h3 className="font-bold text-blue-400 mb-2">Seu Herói</h3>
+                  <div className="w-full bg-slate-800 rounded-full h-4 border border-slate-600 overflow-hidden">
+                    <div className="bg-blue-500 h-full transition-all duration-300" style={{ width: `${heroHP}%` }}></div>
+                  </div>
+                  <p className="text-sm mt-1 font-mono">{heroHP} HP</p>
+                </div>
+                <div className="text-2xl font-black text-slate-600">VS</div>
+                <div className="text-center w-1/3">
+                  <h3 className="font-bold text-red-400 mb-2">Goblin</h3>
+                  <div className="w-full bg-slate-800 rounded-full h-4 border border-slate-600 overflow-hidden">
+                    <div className="bg-red-500 h-full transition-all duration-300" style={{ width: `${enemyHP}%` }}></div>
+                  </div>
+                  <p className="text-sm mt-1 font-mono">{enemyHP} HP</p>
+                </div>
+              </div>
+
+              {/* Painel de Ações */}
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                <button 
+                  onClick={() => handleBattleAction('attack')} 
+                  disabled={heroHP <= 0 || enemyHP <= 0}
+                  className="bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-bold py-3 rounded-lg border border-slate-600 transition-colors"
+                >
+                  ⚔️ Atacar
+                </button>
+                <button 
+                  onClick={() => handleBattleAction('defend')} 
+                  disabled={heroHP <= 0 || enemyHP <= 0}
+                  className="bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-bold py-3 rounded-lg border border-slate-600 transition-colors"
+                >
+                  🛡️ Defender
+                </button>
+                <div className="col-span-2 flex gap-2">
+                  <input 
+                    type="text" 
+                    placeholder="Palavra Secreta..." 
+                    value={secretInput}
+                    onChange={(e) => setSecretInput(e.target.value)}
+                    disabled={heroHP <= 0 || enemyHP <= 0}
+                    className="bg-slate-900 border border-slate-600 rounded-lg px-4 text-white w-1/2 outline-none focus:border-amber-500"
+                  />
+                  <button 
+                    onClick={() => handleBattleAction('magic')} 
+                    disabled={heroHP <= 0 || enemyHP <= 0}
+                    className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold py-3 rounded-lg flex-1 transition-colors"
+                  >
+                    ✨ Usar Magia
+                  </button>
+                </div>
+              </div>
+
+              {/* Log de Batalha */}
+              <div className="bg-black/50 p-4 rounded-xl border border-slate-700 flex-grow font-mono text-sm overflow-y-auto max-h-48 flex flex-col-reverse">
+                {battleLog.map((log, idx) => (
+                  <div key={idx} className={`mb-2 ${idx === 0 ? 'text-white font-bold' : 'text-slate-400'}`}>
+                    {log}
+                  </div>
+                ))}
+              </div>
+
+              {(heroHP <= 0 || enemyHP <= 0) && (
+                <button onClick={resetBattle} className="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg transition-colors">
+                  🔄 Tentar Novamente
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* LADO DIREITO: A Missão (Portugol) */}
+          <div className="bg-slate-800 rounded-2xl border-2 border-purple-500/50 shadow-2xl flex flex-col">
+            <div className="bg-purple-900/40 p-6 border-b border-purple-500/30">
+              <h2 className="text-2xl font-black text-white">Sua Missão Principal</h2>
+              <p className="text-purple-200 text-sm mt-1">Crie o seu próprio RPG de Texto no Portugol Webstudio.</p>
+            </div>
+
+            <div className="p-6 space-y-6 overflow-y-auto max-h-[600px] custom-scrollbar">
+              <div className="flex gap-4 items-start">
+                <div className="bg-indigo-900 text-indigo-300 font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">1</div>
+                <div>
+                  <h3 className="text-lg font-bold text-white mb-1">Explore a Arena</h3>
+                  <p className="text-slate-300 text-sm">Jogue na Arena ao lado. Note como as escolhas e a "Palavra Secreta" mudam o fluxo do jogo. Como você faria isso usando a lógica IF/ELSE?</p>
+                </div>
+              </div>
+
+              <div className="flex gap-4 items-start">
+                <div className="bg-amber-900/50 text-amber-400 font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0 animate-pulse">!</div>
+                <div className="bg-amber-900/20 border border-amber-500/50 p-4 rounded-xl w-full">
+                  <h3 className="text-lg font-bold text-amber-400 mb-2 flex items-center gap-2">
+                    <ShieldAlert className="w-5 h-5" /> Fale com o Professor
+                  </h3>
+                  <p className="text-slate-300 text-sm mb-3">
+                    Para o seu código de RPG funcionar (e a Magia Secreta dar certo na Arena ao lado), você precisa da senha oficial! Vá até o professor e pergunte:
+                  </p>
+                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-700 font-mono text-xs text-slate-400">
+                    <p>- "Professor, qual é a <b>Palavra-Passe</b> mágica da guilda?"</p>
+                    <p>- "Professor, <b>quanto de dano</b> essa magia deve causar no meu código?"</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-4 items-start">
+                <div className="bg-indigo-900 text-indigo-300 font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">2</div>
+                <div>
+                  <h3 className="text-lg font-bold text-white mb-1">Programe no Portugol Webstudio</h3>
+                  <p className="text-slate-300 text-sm mb-2">Abra uma nova aba, acesse o Portugol Webstudio e crie um programa que:</p>
+                  <ul className="list-disc list-inside text-slate-400 text-sm space-y-1 ml-1">
+                    <li>Pergunte o nome do Jogador (usando <code>leia</code>).</li>
+                    <li>Dê a ele um menu com 2 opções de ataque: (1) Espada ou (2) Magia.</li>
+                    <li>Use a estrutura <code>se / senao</code> para decidir o que acontece.</li>
+                    <li>Se ele escolher Magia, peça a Palavra-Passe. Se for igual a do professor, exiba uma mensagem de vitória épica! Se não, exiba Game Over.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="flex gap-4 items-start">
+                <div className="bg-green-900 text-green-300 font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">3</div>
+                <div>
+                  <h3 className="text-lg font-bold text-white mb-1">Entregue o Código</h3>
+                  <p className="text-slate-300 text-sm">Salve seu código (ou tire um print claro da tela do Portugol) e envie como a última atividade do módulo!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderResult = () => {
+    const mod = modulesData[activeModuleIndex];
+    const result = moduleResults[activeModuleIndex];
+    const isApproved = result.percentage >= 70;
+
+    return (
+      <div className="min-h-screen bg-slate-900 p-4 md:p-8 flex flex-col items-center justify-center print:bg-white print:p-0">
+        <div className="bg-blue-900/50 border border-blue-500 text-blue-200 p-4 rounded-lg mb-8 max-w-2xl w-full text-center print:hidden flex items-center justify-center gap-3">
+          <AlertTriangle className="w-6 h-6 text-blue-400" />
+          <p>Tire um <b>Print Screen</b> desta tela ou gere um PDF para enviar no Google Classroom.</p>
+        </div>
+
+        <div className="bg-slate-800 border-2 border-slate-600 rounded-2xl p-8 md:p-12 max-w-2xl w-full shadow-2xl relative overflow-hidden print:shadow-none print:border-slate-300 print:bg-slate-50">
+          <div className="absolute top-0 right-0 -mr-16 -mt-16 text-slate-700/20 print:text-slate-200">
+            <Award className="w-64 h-64" />
+          </div>
+
+          <div className="relative z-10">
+            <div className="text-center mb-8 pb-8 border-b border-slate-700 print:border-slate-300">
+              <h2 className="text-indigo-400 font-bold tracking-widest uppercase mb-2 print:text-indigo-600">Boletim de Desempenho</h2>
+              <h1 className="text-3xl font-bold text-white mb-1 print:text-slate-800">Lógica e Programação</h1>
+              <p className="text-slate-400 print:text-slate-500">{mod.title}</p>
+            </div>
+
+            <div className="space-y-6">
+              <div className="flex justify-between items-center bg-slate-900/50 p-4 rounded-lg print:bg-slate-100">
+                <span className="text-slate-400 uppercase text-sm font-bold print:text-slate-500">Aluno(a)</span>
+                <span className="text-xl font-bold text-white print:text-slate-900">{studentName}</span>
+              </div>
+
+              <div className="flex justify-between items-center bg-slate-900/50 p-4 rounded-lg print:bg-slate-100">
+                <span className="text-slate-400 uppercase text-sm font-bold print:text-slate-500">Data de Conclusão</span>
+                <span className="text-white font-mono print:text-slate-900">{result.date}</span>
+              </div>
+
+              <div className="flex justify-between items-center bg-slate-900/50 p-4 rounded-lg print:bg-slate-100">
+                <span className="text-slate-400 uppercase text-sm font-bold print:text-slate-500">Nota Obtida</span>
+                <div className="text-right">
+                  <div className={`text-3xl font-black ${isApproved ? 'text-green-400 print:text-green-600' : 'text-yellow-400 print:text-yellow-600'}`}>
+                    {result.percentage}%
+                  </div>
+                  <div className="text-sm text-slate-400 print:text-slate-500">
+                    Acertou {result.correctCount} de {result.totalQuestions} itens
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-10 text-center">
+              <div className={`inline-block px-6 py-2 rounded-full font-bold text-lg border-2 ${isApproved ? 'bg-green-900/30 border-green-500 text-green-400 print:text-green-700 print:border-green-600' : 'bg-yellow-900/30 border-yellow-500 text-yellow-400 print:text-yellow-700 print:border-yellow-600'}`}>
+                {isApproved ? 'AVALIAÇÃO CONCLUÍDA COM SUCESSO' : 'MÓDULO CONCLUÍDO - PRECISA REVISAR'}
+              </div>
+            </div>
+            
+            <div className="mt-12 pt-6 border-t border-slate-700 print:border-slate-300 flex justify-between items-center opacity-50">
+              <div className="flex items-center gap-2 text-sm text-slate-300 print:text-slate-500">
+                <Code className="w-4 h-4" /> Autocorreção Algorítmica
+              </div>
+              <div className="text-sm text-slate-300 print:text-slate-500 font-mono">
+                ID: {Math.random().toString(36).substr(2, 9).toUpperCase()}
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div className="mt-8 flex gap-4 print:hidden">
+          <button 
+            onClick={() => window.print()}
+            className="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-6 rounded-lg transition-colors flex items-center gap-2"
+          >
+            <Printer className="w-5 h-5" /> Imprimir / PDF
+          </button>
+          <button 
+            onClick={() => setCurrentScreen('dashboard')}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+          >
+            Voltar aos Módulos
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="font-sans">
+      {currentScreen === 'login' && renderLogin()}
+      {currentScreen === 'dashboard' && renderDashboard()}
+      {currentScreen === 'module' && renderModule()}
+      {currentScreen === 'result' && renderResult()}
+      {currentScreen === 'final_challenge' && renderFinalChallenge()}
+    </div>
+  );
+}
